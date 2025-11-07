@@ -1,113 +1,45 @@
-# Historical Document Text Restoration
+🧠 SmartOCR
 
-This project focuses on restoring and enhancing the text from historical documents and images using Optical Character Recognition (OCR) and AI-powered text reconstruction. The tool allows users to upload scanned images of faded or damaged documents, extracts the text using OCR, and then enhances it using a generative AI model (Gemini 1.5). The project provides a web-based interface built with Gradio, offering an interactive and user-friendly experience.
+SmartOCR is an AI-powered tool that restores and enhances text from historical or faded documents using Tesseract OCR and TextBlob.
+It provides a simple Gradio web interface for image upload, OCR extraction, and AI-based text correction.
 
-## Features
+🚀 Features
 
-- **Image Preprocessing**: Automatically converts images to grayscale for better text extraction.
-- **OCR Text Extraction**: Uses Tesseract OCR to extract text from scanned images of documents.
-- **AI Text Enhancement**: Employs the Gemini 1.5 AI model to reconstruct and enhance the text from the extracted OCR.
-- **Accuracy Metrics**: Compares the OCR and AI-enhanced text with the provided correct transcription (if available), and calculates the accuracy.
-- **User-Friendly Interface**: A simple and intuitive web interface built with Gradio for seamless interaction.
+🖼️ Image preprocessing (grayscale conversion)
 
-## Technologies Used
+🔍 OCR text extraction using Tesseract
 
-- **Frontend**: Gradio (for interactive web interface)
-- **Backend**: Python (for image processing, OCR, and AI model integration)
-- **OCR**: Tesseract OCR
-- **Generative AI**: Gemini 1.5
-- **Image Processing**: OpenCV (for image manipulation and preprocessing)
-- **Version Control**: Git
+🤖 AI-based text correction with TextBlob
 
-## Setup & Installation
+📊 Accuracy comparison using Levenshtein distance
 
-### Requirements
+🌐 Supports English and Hindi documents
 
-- Python 3.8 or later
-- Tesseract OCR
-- Gemini 1.5 API Key
-- Gradio
-- OpenCV
-- Other Python dependencies listed in `requirements.txt`
+💻 Interactive UI built with Gradio
 
-### Installation Steps
+⚙️ Setup
+git clone https://github.com/yourusername/SmartOCR.git
+cd SmartOCR
+python -m venv venv
+venv\Scripts\activate    # or source venv/bin/activate
+pip install -r requirements.txt
+python doc-restore.py
 
-1. **Clone the repository:**
 
-    ```bash
-    git clone https://github.com/yourusername/historical-document-text-restoration.git
-    cd historical-document-text-restoration
-    ```
+Make sure Tesseract OCR is installed and available in your system PATH.
+To add Hindi language support, download hin.traineddata into
+C:\Program Files\Tesseract-OCR\tessdata\
 
-2. **Install dependencies:**
+📷 Usage
 
-    - Create a virtual environment (recommended):
+Upload a document image.
 
-        ```bash
-        python -m venv venv
-        source venv/bin/activate  # On Windows use `venv\Scripts\activate`
-        ```
+Select the document language (English/Hindi).
 
-    - Install the required dependencies:
+Click Process Image to extract and enhance text.
 
-        ```bash
-        pip install -r requirements.txt
-        ```
+View OCR text, corrected output, and accuracy metrics.
 
-3. **Set up Tesseract OCR:**
+🧑‍💻 Tech Stack
 
-    - **Windows**: Download and install Tesseract from [here](https://github.com/UB-Mannheim/tesseract/wiki).
-    - **Linux**: Install using:
-
-        ```bash
-        sudo apt-get install tesseract-ocr
-        ```
-
-4. **Get Gemini 1.5 API Key:**
-
-    - Register on the [Gemini API platform](https://genai.com) to get your API key.
-    - Create a `.env` file in the project root and add your API key:
-
-        ```bash
-        GEMINI_API_KEY=your_api_key_here
-        ```
-
-5. **Run the application:**
-
-    ```bash
-    python app.py
-    ```
-
-    This will start a local web server, and you can open the interface by navigating to `http://localhost:7860` in your browser.
-
-## Usage
-
-1. Upload a scanned image of a historical document.
-2. The app will automatically preprocess the image and run OCR to extract the text.
-3. If available, enter the correct transcription of the document.
-4. The tool will enhance the OCR text using AI and display the accuracy metrics and enhanced text.
-5. You can view the processed image and OCR text in the corresponding tabs.
-
-## Contributing
-
-We welcome contributions to improve this project! To contribute:
-
-1. Fork the repository.
-2. Create a new branch for your changes.
-3. Make your changes and commit them.
-4. Open a pull request to the main repository.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgements
-
-- **Tesseract OCR**: Open-source OCR tool.
-- **Gemini 1.5**: Generative AI model used for enhancing text.
-- **Gradio**: Used for creating the web-based user interface.
-- **OpenCV**: Used for image processing tasks.
-
-## Contact
-
-If you have any questions or feedback, feel free to reach out at [your-email@example.com](mailto:your-email@example.com).
+Python, Gradio, OpenCV, Tesseract OCR, TextBlob, RapidFuzz

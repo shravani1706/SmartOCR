@@ -3,16 +3,15 @@ import cv2
 import numpy as np
 import pytesseract
 import re
-import google.generativeai as genai
 import os
 import platform
 import logging
 from dotenv import load_dotenv
 from rapidfuzz.distance import Levenshtein
+from textblob import TextBlob  # ✅ Added for text correction
 
+# Load environment variables
 load_dotenv()
-# Load your Gemini API key from environment variables
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -25,21 +24,11 @@ if platform.system() == 'Windows':
 elif platform.system() == 'Linux':
     os.system('apt-get update && apt-get install -y tesseract-ocr')
 
-# Configure Generative AI
-API_KEY = os.getenv("GEMINI_API_KEY")  # Replace with your actual API key
-genai.configure(api_key=API_KEY)
-
-try:
-    model = genai.GenerativeModel("gemini-1.5-flash")
-    logging.info("Gemini model loaded successfully")
-except Exception as e:
-    logging.error(f"Failed to load Gemini model: {e}")
-    model = None
-
 # Cache for processed images to avoid redundant processing
 image_cache = {}
 
-# Image processing functions
+# ---------------- IMAGE PROCESSING FUNCTIONS ---------------- #
+
 def remove_extra_spaces_and_lines(text):
     """Clean up OCR text"""
     if not text:
@@ -47,6 +36,7 @@ def remove_extra_spaces_and_lines(text):
     text = re.sub(r'\s+', ' ', text).strip()
     text = re.sub(r'\n\s*\n', '\n\n', text)
     return text
+
 
 def calculate_accuracy(text1, text2):
     """Calculate text similarity using Levenshtein distance"""
@@ -63,6 +53,7 @@ def calculate_accuracy(text1, text2):
     accuracy = (1.0 - (distance / max_length))
     return accuracy
 
+
 def perform_ocr(image):
     """Run OCR on an image with error handling"""
     try:
@@ -70,6 +61,20 @@ def perform_ocr(image):
     except Exception as e:
         logging.error(f"OCR error: {e}")
         return ""
+
+
+def enhance_text_with_textblob(text):
+    """Enhance OCR text using TextBlob correction"""
+    if not text.strip():
+        return ""
+    try:
+        blob = TextBlob(text)
+        corrected = str(blob.correct())
+        return corrected
+    except Exception as e:
+        logging.error(f"TextBlob correction error: {e}")
+        return text
+
 
 def process_image(image, correct_transcription=None):
     """Main image processing function"""
@@ -85,85 +90,74 @@ def process_image(image, correct_transcription=None):
     # Perform OCR on the original image
     original_text = remove_extra_spaces_and_lines(perform_ocr(img))
     
-    # Get Gemini model response
-    if model:
-        try:
-            model_response = model.generate_content(f"Reconstruct the original text from this OCR result: {original_text}")
-            model_text = model_response.text
-        except Exception as e:
-            logging.error(f"Gemini API error: {e}")
-            model_text = ""
-    else:
-        model_text = ""
+    # Use TextBlob to enhance OCR output (instead of Gemini)
+    enhanced_text = enhance_text_with_textblob(original_text)
     
-    # If correct transcription is not provided, use model response
+    # If correct transcription is not provided, use enhanced text
     if not correct_transcription:
-        if model_text and not model_text.startswith("Error:"):
-            correct_transcription = model_text
-        else:
-            correct_transcription = ""
-
+        correct_transcription = enhanced_text or ""
+    
     # Calculate accuracy metrics
     accuracy_metrics = "No accurate comparison available."
     
     if correct_transcription:
         accuracy = calculate_accuracy(original_text, correct_transcription)
+        enhanced_accuracy = calculate_accuracy(enhanced_text, correct_transcription)
         
-        if model_text and not model_text.startswith("Error:"):
-            model_accuracy = calculate_accuracy(model_text, correct_transcription)
-        else:
-            model_accuracy = 0.0
-            
-        accuracy_metrics = f"Original Image Accuracy: {accuracy:.2%}\nModel Image Accuracy: {model_accuracy:.2%}"
+        accuracy_metrics = (
+            f"Original OCR Accuracy: {accuracy:.2%}\n"
+            f"Enhanced OCR Accuracy (TextBlob): {enhanced_accuracy:.2%}"
+        )
 
     # Return all results
     return (
-        image,  # Original Image
-        original_text,  # OCR Text from Original Image
-        img,  # Processed Image (grayscale version in this case)
-        original_text,  # OCR Text on processed image
-        model_text,  # Model-enhanced Text
-        accuracy_metrics  # Accuracy metrics
+        image,               # Original Image
+        original_text,        # OCR Text from Original Image
+        img,                  # Processed Image (grayscale)
+        original_text,        # OCR Text on processed image
+        enhanced_text,        # Enhanced Text (TextBlob)
+        accuracy_metrics      # Accuracy metrics
     )
 
-# Gradio interface
+# ---------------- GRADIO INTERFACE ---------------- #
+
 with gr.Blocks(theme=gr.themes.Soft()) as demo:
-    gr.Markdown("# Historical Document Text Restoration")
+    gr.Markdown("# SmartOCR : 🏛️ Historical Document Text Restoration ")
     
     with gr.Row():
         with gr.Column(scale=1):
             gr.Markdown("""
-            ## Instructions
-            1. Upload an image with faded text
-            2. Click "Process Image" to extract and restore text
-            3. Optional: Provide correct transcription to calculate accuracy
+            ## 🧭 Instructions
+            1. Upload an image with faded or historical text  
+            2. Click **'Process Image'** to extract and enhance text  
+            3. (Optional) Provide correct transcription to compute accuracy  
             """)
             
             # Input controls
             image_input = gr.Image(label="Upload Document Image", type="numpy")
             transcription_input = gr.Textbox(
                 label="Correct Transcription (Optional)", 
-                placeholder="Enter the correct text if you have it"
+                placeholder="Enter the correct text if available"
             )
             
-            process_button = gr.Button("Process Image", variant="primary")
-            clear_button = gr.Button("Clear", variant="secondary")
+            process_button = gr.Button("🚀 Process Image", variant="primary")
+            clear_button = gr.Button("🧹 Clear", variant="secondary")
 
         with gr.Column(scale=2):
             tabs = gr.Tabs()
             with tabs:
-                with gr.TabItem("Results"):
+                with gr.TabItem("📜 Results"):
                     model_text_display = gr.Textbox(
-                        label="Restored Text (AI-Enhanced)", 
+                        label="Restored Text (AI-Enhanced via TextBlob)", 
                         lines=10,
                         show_copy_button=True
                     )
                     accuracy_output = gr.Textbox(
-                        label="Accuracy Metrics", 
+                        label="📊 Accuracy Metrics", 
                         lines=6
                     )
                 
-                with gr.TabItem("Processed Image"):
+                with gr.TabItem("🖼️ Processed Image"):
                     processed_image_display = gr.Image(label="Processed Image")
                     ocr_text_display = gr.Textbox(label="OCR Text", lines=4)
 
@@ -180,6 +174,9 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
         ]
     )
 
-    clear_button.click(lambda: None, outputs=[image_input, transcription_input, model_text_display, accuracy_output])
+    clear_button.click(lambda: None, outputs=[
+        image_input, transcription_input, model_text_display, accuracy_output
+    ])
 
+# Launch app
 demo.launch()
